@@ -69,7 +69,6 @@
 
         <main class="flex-1 ml-[280px] p-8 overflow-y-auto">
             <div class="max-w-4xl mx-auto space-y-12">
-
                 <div>
                     <h3 class="font-bold text-xl mb-4 text-slate-800 border-b border-slate-200 pb-2">My Upcoming
                         Appointments</h3>
@@ -84,7 +83,6 @@
                         <p class="text-sm text-slate-500 italic">No past appointments.</p>
                     </div>
                 </div>
-
             </div>
         </main>
 
@@ -138,6 +136,9 @@
 
     <script>
         document.addEventListener('DOMContentLoaded', async () => {
+            // Centralized API Base URL for easy deployment later
+            const API_BASE = 'http://localhost:5000/api';
+
             const token = localStorage.getItem('token');
             if (!token || localStorage.getItem('role') !== 'student') return window.location.href = 'login.html';
 
@@ -160,9 +161,10 @@
 
             closeDrawerBtn.addEventListener('click', () => { drawer.classList.add('translate-x-full'); });
 
-            // TIME CHECKER HELPER
+            // BULLETPROOF TIME CHECKER HELPER
             function isMeetingInPast(dateStr, timeSlotStr) {
-                if (!dateStr || !timeSlotStr) return false;
+                // Ignore empty slots or holiday tags to prevent crashes
+                if (!dateStr || !timeSlotStr || timeSlotStr === "All Day") return false;
                 try {
                     const endTimeStr = timeSlotStr.split('-')[1].trim();
                     const meetingDate = new Date(`${dateStr} ${endTimeStr}`);
@@ -173,7 +175,7 @@
             // 1. LOAD FACULTY 
             async function syncFaculty() {
                 try {
-                    const res = await fetch('http://localhost:5000/api/student/faculty', { headers: { 'Authorization': `Bearer ${token}` } });
+                    const res = await fetch(`${API_BASE}/student/faculty`, { headers: { 'Authorization': `Bearer ${token}` } });
                     const teachers = await res.json();
 
                     let html = '<p class="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2 px-2">Registered Faculty</p>';
@@ -209,10 +211,10 @@
                             selectedDate = null;
                             selectedTimeSlot = null;
 
-                            const slotRes = await fetch(`http://localhost:5000/api/student/faculty/${activeTeacherId}/calendar`, { headers: { 'Authorization': `Bearer ${token}` } });
+                            const slotRes = await fetch(`${API_BASE}/student/faculty/${activeTeacherId}/calendar`, { headers: { 'Authorization': `Bearer ${token}` } });
                             const slots = await slotRes.json();
 
-                            // Filter out slots that are already in the past!
+                            // Filter out slots that are in the past, AND ensure it's not a holiday
                             const freeSlots = slots.filter(s => s.slotType === 'free' && !isMeetingInPast(s.date, s.timeSlot));
 
                             drawerSlotsContainer.innerHTML = '';
@@ -245,7 +247,7 @@
 
             async function loadMyAppointments() {
                 try {
-                    const res = await fetch('http://localhost:5000/api/student/appointments', { headers: { 'Authorization': `Bearer ${token}` } });
+                    const res = await fetch(`${API_BASE}/student/appointments`, { headers: { 'Authorization': `Bearer ${token}` } });
                     const appointments = await res.json();
 
                     const upcoming = [];
@@ -307,7 +309,7 @@
                 sendBtn.disabled = true;
 
                 try {
-                    const res = await fetch('http://localhost:5000/api/student/appointments', {
+                    const res = await fetch(`${API_BASE}/student/appointments`, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
                         body: JSON.stringify({ teacherId: activeTeacherId, date: selectedDate, timeSlot: selectedTimeSlot, reason: reason })

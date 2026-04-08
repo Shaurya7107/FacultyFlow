@@ -32,9 +32,7 @@ app.get('/', (req, res) => {
     res.json({ message: 'FacultyFlow API is running securely!' });
 });
 
-// ==========================================
-// GLOBAL ERROR HANDLER (Reviewer Bonus Points)
-// ==========================================
+
 // If any route crashes, this catches it so the whole server doesn't shut down
 app.use((err, req, res, next) => {
     console.error(`[Server Error]: ${err.message}`);
